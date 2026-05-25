@@ -1,0 +1,21 @@
+/* Situação: coluna com valores que estão como texto, outros como inteiro e há ainda linhas com null.
+A função Number.FromText espera texto, mas a coluna já contém alguns valores como número.
+Quando o Power Query tenta converter um número em texto implicitamente, ele gera a mensagem: “Não conseguimos converter o valor XXXXX em tipo Text”.
+Utilizando try ... otherwise o problema é sanado.
+*/
+let
+    Source = Excel.Workbook(File.Contents("C:\Users\nome do caminho\nome do arquivo fonte"), null, true),
+    Nome_Planilha = Source{[Item="NOME",Kind="Sheet"]}[Data],
+    #"Promoted Headers" = Table.PromoteHeaders(JIRA_Sheet, [PromoteAllScalars=true]),
+    #"Converted VALOR" = Table.TransformColumns(
+        #"Promoted Headers",
+        {{"VALOR", each try Number.FromText(Text.From(_), "pt-BR") otherwise Number.From(_), type number}}
+    )
+in
+    #"Converted VALOR"
+
+/* 
+    => Text.From(_): força qualquer valor (texto ou número) a ser tratado como texto antes da conversão;
+    => try ... otherwise Number.From(_): se a conversão falhar, mantém o valor original como número;
+    => O resultado final da coluna será sempre do tipo number, sem erros.
+*/
